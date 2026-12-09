@@ -11,8 +11,20 @@ npm install
 Configurar variáveis de ambiente (`.env`): basedo em `.env.example`
 
 Publicação (Neon + Vercel): veja [`DEPLOY.md`](../../DEPLOY.md) na raiz do repositório.
-A Vercel usa `api/index.js` (função serverless) e `vercel.json`; localmente,
-`npm run dev` continua usando `src/server.ts`.
+A Vercel usa `api/index.mjs` (função serverless) e `vercel.json`; localmente,
+`npm run dev` continua usando `src/server.ts`. A função carrega
+`dist/vercel.mjs`, um único arquivo ESM gerado por `npm run build:vercel`
+(`scripts/bundle-vercel.mjs`): o carregador da Vercel não aceita `require()` de
+pacotes que só existem como ES module (zod, better-auth...), então o código e as
+dependências vão empacotados juntos; só o Prisma fica de fora.
+
+Para conferir localmente que a função vai carregar na Vercel, gere o pacote e
+importe-o com `--no-experimental-require-module`, que faz o Node recusar
+`require()` de ES module como o carregador da Vercel (com o `.env` preenchido):
+
+```bash
+npm run build:vercel && node --no-experimental-require-module --input-type=module -e "const { default: app } = await import('./dist/vercel.mjs'); await app.ready(); console.log('ok'); await app.close();"
+```
 
 ## Scripts
 
@@ -22,7 +34,8 @@ A Vercel usa `api/index.js` (função serverless) e `vercel.json`; localmente,
 | `npm run build`  | Compila TypeScript para `dist/` |
 | `npm run migrate` | Aplica as migrações (`prisma migrate deploy`) |
 | `npm run seed`   | Carrega trilhas e formulário de feedback |
-| `npm run vercel-build` | Build da Vercel: migrações + seed + build |
+| `npm run build:vercel` | Gera `dist/vercel.mjs`, o pacote usado pela função da Vercel |
+| `npm run vercel-build` | Build da Vercel: migrações + seed + build + `build:vercel` |
 | `npm start`      | Produção (requer build prévio)  |
 | `npm run lint`   | Verifica código com ESLint      |
 | `npm run format` | Formata código com Prettier     |

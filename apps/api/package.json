@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx --watch src/server.ts",
     "build": "tsc --outDir dist/ && tsc-alias --outDir dist/ && copyfiles -u 1 \"public/**/*\" dist/public",
+    "build:vercel": "node scripts/bundle-vercel.mjs",
     "start": "node dist/api/src/server.js",
     "postinstall": "prisma generate",
     "seed": "prisma db seed",
@@ -13,7 +14,7 @@
     "lint": "eslint . --ext .ts",
     "format": "prettier --write .",
     "migrate": "prisma migrate deploy",
-    "vercel-build": "prisma migrate deploy && npm run seed && npm run build"
+    "vercel-build": "prisma migrate deploy && npm run seed && npm run build && npm run build:vercel"
   },
   "keywords": [],
   "author": "",
@@ -47,6 +48,7 @@
     "@types/pg": "^8.20.0",
     "@types/qs": "^6.15.0",
     "copyfiles": "^2.4.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.3.0",
     "globals": "^17.6.0",
     "prettier": "^3.8.3",

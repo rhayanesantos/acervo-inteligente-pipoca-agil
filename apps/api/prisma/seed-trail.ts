@@ -122,8 +122,8 @@ const AGILIDADE_GERAL_TRAIL_SPECS = [
   "Pílulas objetivas de 9 a 38 minutos",
   "Ritmo sugerido: ~5-6 sessões de estudo (blocos de 30-40min), ou ~2 semanas em ritmo de 1 vídeo a cada 2 dias",
 ];
-const AGILIDADE_GERAL_TRAIL_IMAGE_URL =
-  process.env.BASE_URL + "/public/images/trails/Trilha_Agilidade.png";
+const AGILIDADE_GERAL_TRAIL_IMAGE_PATH =
+  "/public/images/trails/Trilha_Agilidade.png";
 
 const PO_VIDEOS: SeedVideo[] = [
   {
@@ -227,10 +227,28 @@ const PO_TRAIL_SPECS = [
   "4 pílulas curtas de 12-26 min + 5 conteúdos longos (57min-1h20)",
   "Ritmo sugerido: ~10-13 sessões de estudo (blocos de 30-40min), ou ~2 semanas em ritmo de 1 vídeo por dia útil",
 ];
-const PO_TRAIL_IMAGE_URL =
-  process.env.BASE_URL + "/public/images/trails/Trilha_Product_Owner.png";
+const PO_TRAIL_IMAGE_PATH = "/public/images/trails/Trilha_Product_Owner.png";
+
+// Same fallback as src/config/env.ts: on Vercel, BASE_URL may be missing during
+// the build, so use the production domain. Resolved when the seed runs (not
+// when this module loads) so it never writes "undefined/public/...".
+function resolveBaseUrl(): string {
+  const baseUrl =
+    process.env.BASE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "");
+  if (!baseUrl) {
+    throw new Error(
+      "BASE_URL não definida (nem VERCEL_PROJECT_PRODUCTION_URL): não dá para montar o endereço das imagens das trilhas. Defina BASE_URL com o endereço da API, por exemplo https://pipoca-agil-api.vercel.app.",
+    );
+  }
+  return baseUrl.replace(/\/+$/, "");
+}
 
 export async function seedAgilidadeGeralTrail(prisma: PrismaClient) {
+  const agilidadeGeralImageUrl =
+    resolveBaseUrl() + AGILIDADE_GERAL_TRAIL_IMAGE_PATH;
   await prisma.$transaction(async (tx) => {
     await tx.trail.upsert({
       where: { id: AGILIDADE_GERAL_TRAIL_ID },
@@ -238,7 +256,7 @@ export async function seedAgilidadeGeralTrail(prisma: PrismaClient) {
         title: "TRILHA AGILIDADE GERAL",
         tags: AGILIDADE_GERAL_TRAIL_TAGS,
         specs: AGILIDADE_GERAL_TRAIL_SPECS,
-        imageUrl: AGILIDADE_GERAL_TRAIL_IMAGE_URL,
+        imageUrl: agilidadeGeralImageUrl,
         description: AGILIDADE_GERAL_TRAIL_DESCRIPTION,
         isPublished: true,
         isActive: true,
@@ -249,7 +267,7 @@ export async function seedAgilidadeGeralTrail(prisma: PrismaClient) {
         title: "TRILHA AGILIDADE GERAL",
         tags: AGILIDADE_GERAL_TRAIL_TAGS,
         specs: AGILIDADE_GERAL_TRAIL_SPECS,
-        imageUrl: AGILIDADE_GERAL_TRAIL_IMAGE_URL,
+        imageUrl: agilidadeGeralImageUrl,
         description: AGILIDADE_GERAL_TRAIL_DESCRIPTION,
         isPublished: true,
         isActive: true,
@@ -305,6 +323,7 @@ export async function seedAgilidadeGeralTrail(prisma: PrismaClient) {
 }
 
 export async function seedPoProductOwnerTrail(prisma: PrismaClient) {
+  const poImageUrl = resolveBaseUrl() + PO_TRAIL_IMAGE_PATH;
   await prisma.$transaction(async (tx) => {
     await tx.trail.upsert({
       where: { id: PO_TRAIL_ID },
@@ -312,7 +331,7 @@ export async function seedPoProductOwnerTrail(prisma: PrismaClient) {
         title: "TRILHA PRODUCT OWNER",
         tags: PO_TRAIL_TAGS,
         specs: PO_TRAIL_SPECS,
-        imageUrl: PO_TRAIL_IMAGE_URL,
+        imageUrl: poImageUrl,
         description: PO_TRAIL_DESCRIPTION,
         isPublished: true,
         isActive: true,
@@ -323,7 +342,7 @@ export async function seedPoProductOwnerTrail(prisma: PrismaClient) {
         title: "TRILHA PRODUCT OWNER",
         tags: PO_TRAIL_TAGS,
         specs: PO_TRAIL_SPECS,
-        imageUrl: PO_TRAIL_IMAGE_URL,
+        imageUrl: poImageUrl,
         description: PO_TRAIL_DESCRIPTION,
         isPublished: true,
         isActive: true,

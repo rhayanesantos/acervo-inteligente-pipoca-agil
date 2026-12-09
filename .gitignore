@@ -24,4 +24,4 @@ dist-ssr
 
 .env
 /dist
-package-lock.json
+# package-lock.json is committed so Vercel installs the same versions that were tested

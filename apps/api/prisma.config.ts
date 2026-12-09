@@ -4,8 +4,12 @@ import "dotenv/config";
 import { defineConfig } from "prisma/config";
 import { env } from "process";
 
-if (!env.DIRECT_URL)
-  throw new Error("DIRECT_URL environment variable is not set.");
+// Migrations (`prisma migrate deploy`) need a direct (non-pooled) connection.
+// On Neon, DATABASE_URL is the pooled URL used by the app and DIRECT_URL is the
+// direct one. DATABASE_URL_UNPOOLED is the name used by the Neon <-> Vercel
+// integration. Locally, DATABASE_URL alone is enough.
+const migrationUrl =
+  env.DIRECT_URL || env.DATABASE_URL_UNPOOLED || env.DATABASE_URL;
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -13,7 +17,6 @@ export default defineConfig({
     path: "prisma/migrations",
     seed: "tsx prisma/seed.ts",
   },
-  datasource: {
-    url: env.DIRECT_URL,
-  },
+  // `prisma generate` does not need a database, so the URL may be missing here.
+  ...(migrationUrl ? { datasource: { url: migrationUrl } } : {}),
 });

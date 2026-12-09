@@ -35,7 +35,8 @@ function buildErrorResult<T>(code: number, message: string, rawError: unknown): 
 async function request<T>(path: string, init?: RequestInit): Promise<Result<T>> {
   try {
     const url = buildUrl(path);
-    const response = await fetch(url, init);
+    // Give up after 15s so the page is not stuck when the API does not answer.
+    const response = await fetch(url, { signal: AbortSignal.timeout(15_000), ...init });
 
     if (!response.ok) {
       let message = response.statusText || "Request failed";

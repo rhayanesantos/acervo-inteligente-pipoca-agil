@@ -5,13 +5,15 @@
   "main": "dist/api/src/server.js",
   "scripts": {
     "dev": "tsx --watch src/server.ts",
-    "build": "tsc --outDir dist/ && tsc-alias --outDir dist/ && copyfiles -u 1 public/**/* dist/public",
+    "build": "tsc --outDir dist/ && tsc-alias --outDir dist/ && copyfiles -u 1 \"public/**/*\" dist/public",
     "start": "node dist/api/src/server.js",
-    "postinstall": "prisma generate && npx prisma migrate deploy",
+    "postinstall": "prisma generate",
     "seed": "prisma db seed",
     "test": "node --import tsx --test src/**/*.test.ts",
     "lint": "eslint . --ext .ts",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "migrate": "prisma migrate deploy",
+    "vercel-build": "prisma migrate deploy && npm run seed && npm run build"
   },
   "keywords": [],
   "author": "",

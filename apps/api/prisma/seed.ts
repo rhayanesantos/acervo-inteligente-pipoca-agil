@@ -7,9 +7,15 @@ import { seedAgilidadeGeralTrail, seedPoProductOwnerTrail } from "./seed-trail";
 import { seedFeedbackForms } from "./seed-feedback";
 
 async function main() {
-  const databaseUrl = process.env.DATABASE_URL;
+  // Prefer the direct (non-pooled) URL when available, as in prisma.config.ts.
+  const databaseUrl =
+    process.env.DIRECT_URL ||
+    process.env.DATABASE_URL_UNPOOLED ||
+    process.env.DATABASE_URL;
   if (!databaseUrl) {
-    throw new Error("DATABASE_URL environment variable is not set.");
+    throw new Error(
+      "DATABASE_URL environment variable is not set (nor DIRECT_URL / DATABASE_URL_UNPOOLED).",
+    );
   }
 
   const adapter = new PrismaPg({ connectionString: databaseUrl });

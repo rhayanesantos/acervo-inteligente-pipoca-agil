@@ -13,6 +13,8 @@ São três peças, criadas **nesta ordem**:
 A ordem importa: a API precisa do banco, e o site precisa da API funcionando
 (com as trilhas já carregadas) no momento em que é publicado.
 
+Você não precisa instalar nada no seu computador: tudo é feito pelo navegador.
+
 ---
 
 ## Passo 1: criar o banco no Neon
@@ -50,16 +52,22 @@ A ordem importa: a API precisa do banco, e o site precisa da API funcionando
 | `DATABASE_URL` | a **URL com pooling** do Neon (com `-pooler`) | Sim |
 | `DIRECT_URL` | a **URL direta** do Neon (sem `-pooler`) | Sim |
 | `AUTH_SECRET` | um texto aleatório e longo, com 32 caracteres ou mais (use um gerador de senhas) | Sim |
-| `ALLOWED_ORIGINS` | endereço do site, por exemplo `https://pipoca-agil.vercel.app`. Se forem vários, separe por vírgula, sem espaços e sem `/` no final | Sim (pode ficar vazia na primeira publicação; veja o passo 5) |
-| `BASE_URL` | endereço da própria API, por exemplo `https://pipoca-agil-api.vercel.app` | Opcional: sem ela, a Vercel usa o endereço principal do projeto |
+| `ALLOWED_ORIGINS` | endereço do site, por exemplo `https://pipoca-agil.vercel.app`. Se forem vários, separe por vírgula, sem espaços e sem `/` no final | Sim (pode ficar vazia na primeira publicação; veja o passo 4) |
+| `BASE_URL` | endereço da própria API, por exemplo `https://pipoca-agil-api.vercel.app` | Opcional: sem ela, a Vercel usa o endereço principal do projeto (também nas imagens das trilhas) |
 | `LOG` | `true` | Opcional: liga os registros de erro na aba **Logs** da Vercel |
 
-7. Clique em **Deploy**. Durante a publicação, a Vercel cria as tabelas no
-   banco do Neon sozinha (o comando `prisma migrate deploy` roda no build).
+7. Clique em **Deploy**. Durante a publicação, a Vercel faz sozinha duas
+   coisas no banco do Neon:
+   - cria as tabelas (o comando `prisma migrate deploy`);
+   - carrega as duas trilhas (Agilidade Geral e Product Owner), os vídeos e o
+     formulário de avaliação (o comando `npm run seed`).
+
+   Isso se repete a cada publicação da API, e não duplica nada: o que já
+   existe é só atualizado.
 8. Quando terminar, teste no navegador:
    - `https://<endereço-da-api>/health` deve mostrar `"status":"ok"`.
-   - `https://<endereço-da-api>/api/trails` deve mostrar `"success":true`
-     (a lista ainda vem vazia até o passo 3).
+   - `https://<endereço-da-api>/api/trails` deve mostrar `"success":true` e
+     as **duas trilhas** (Agilidade Geral e Product Owner).
 
 > Em **Settings → General**, a opção **Include files outside the root
 > directory in the Build Step** precisa ficar **ligada**, como já vem por
@@ -67,50 +75,7 @@ A ordem importa: a API precisa do banco, e o site precisa da API funcionando
 
 ---
 
-## Passo 3: carregar as trilhas no banco novo
-
-Este passo é feito **uma vez**, num computador com o
-[Node.js](https://nodejs.org) (versão 22 ou mais nova) instalado. Pode pedir
-ajuda a alguém que programa, ou a uma sessão do Claude Code no seu computador.
-
-1. Baixe o repositório (botão **Code → Download ZIP** no GitHub, ou
-   `git clone`).
-2. Dentro da pasta `apps/api`, crie um arquivo chamado `.env` com este
-   conteúdo:
-
-   ```
-   DATABASE_URL=<URL direta do Neon>
-   BASE_URL=<endereço da API, por exemplo https://pipoca-agil-api.vercel.app>
-   AUTH_SECRET=qualquer-coisa
-   ```
-
-   O `BASE_URL` é usado para montar o endereço das imagens das trilhas, por
-   isso precisa ser o endereço da API publicada no passo 2, sem `/` no final.
-
-3. Abra o terminal na pasta `apps/api` e rode:
-
-   ```bash
-   npm install
-   ```
-
-   ```bash
-   npm run seed
-   ```
-
-   Esse comando roda `prisma/seed.ts`, que carrega as duas trilhas
-   (`seed-trail.ts`: Agilidade Geral e Product Owner) e o formulário de
-   avaliação (`seed-feedback.ts`). No fim aparece a mensagem
-   **"Seed executado com sucesso"**. Pode rodar de novo sem medo: ele
-   atualiza o que já existe, não duplica.
-
-4. Abra de novo `https://<endereço-da-api>/api/trails`: agora as duas trilhas
-   aparecem.
-5. Apague o arquivo `.env` desse computador depois de usar (ele tem a senha
-   do banco).
-
----
-
-## Passo 4: publicar o site na Vercel
+## Passo 3: publicar o site na Vercel
 
 1. Na Vercel, clique de novo em **Add New… → Project** e escolha **o mesmo**
    repositório.
@@ -130,9 +95,9 @@ ajuda a alguém que programa, ou a uma sessão do Claude Code no seu computador.
 
 ---
 
-## Passo 5: ligar o site à API (CORS)
+## Passo 4: ligar o site à API (CORS)
 
-1. Copie o endereço final do site (passo 4).
+1. Copie o endereço final do site (passo 3).
 2. No projeto **da API** na Vercel: **Settings → Environment Variables**,
    coloque esse endereço em `ALLOWED_ORIGINS` (por exemplo
    `https://pipoca-agil.vercel.app`). Se depois você ligar um domínio próprio,
@@ -160,10 +125,19 @@ site. Depois de preenchida, só os endereços da lista são aceitos.
 - **Mudei uma variável e nada aconteceu.** Faça um **Redeploy** do projeto.
   No site, `NEXT_PUBLIC_API_URL` só é lida durante a publicação.
 - **A página `/trilhas` mostra "Erro ao carregar trilhas".** O site foi
-  publicado quando a API estava fora do ar ou sem trilhas. Confira o passo 2
-  (`/health`) e o passo 3 (`/api/trails`), depois faça **Redeploy** do site.
-- **Atualizei o conteúdo das trilhas no banco.** As páginas de trilha se
+  publicado quando a API estava fora do ar ou sem trilhas. Confira, no
+  passo 2, os testes `/health` e `/api/trails`, depois faça **Redeploy** do
+  site.
+- **A publicação da API falhou com "BASE_URL não definida".** Cadastre a
+  variável `BASE_URL` com o endereço da API (passo 2) e faça **Redeploy**.
+- **Quero mudar o conteúdo das trilhas.** O conteúdo vem do arquivo
+  `apps/api/prisma/seed-trail.ts` e é gravado no banco a cada publicação da
+  API. Por isso, mudanças feitas direto no banco (título, descrição, vídeos
+  das duas trilhas) são desfeitas na próxima publicação: peça para alterar
+  esse arquivo.
+- **Atualizei o conteúdo das trilhas.** As páginas de trilha se
   atualizam sozinhas em até 1 hora, e a lista em `/trilhas` em até 24 horas.
   Para ver na hora, faça **Redeploy** do site.
 - **Previews da Vercel:** cada publicação de teste (preview) da API também
-  roda as migrações no mesmo banco. Isso é esperado, porque existe um banco só.
+  roda as migrações e carrega as trilhas no mesmo banco. Isso é esperado,
+  porque existe um banco só.

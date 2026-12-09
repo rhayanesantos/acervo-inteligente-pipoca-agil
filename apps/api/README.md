@@ -22,7 +22,7 @@ A Vercel usa `api/index.js` (função serverless) e `vercel.json`; localmente,
 | `npm run build`  | Compila TypeScript para `dist/` |
 | `npm run migrate` | Aplica as migrações (`prisma migrate deploy`) |
 | `npm run seed`   | Carrega trilhas e formulário de feedback |
-| `npm run vercel-build` | Build da Vercel: migrações + build |
+| `npm run vercel-build` | Build da Vercel: migrações + seed + build |
 | `npm start`      | Produção (requer build prévio)  |
 | `npm run lint`   | Verifica código com ESLint      |
 | `npm run format` | Formata código com Prettier     |

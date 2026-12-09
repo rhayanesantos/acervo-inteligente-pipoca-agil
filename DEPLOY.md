@@ -53,6 +53,7 @@ Você não precisa instalar nada no seu computador: tudo é feito pelo navegador
 | `DIRECT_URL` | a **URL direta** do Neon (sem `-pooler`) | Sim |
 | `AUTH_SECRET` | um texto aleatório e longo, com 32 caracteres ou mais (use um gerador de senhas) | Sim |
 | `ALLOWED_ORIGINS` | endereço do site, por exemplo `https://pipoca-agil.vercel.app`. Se forem vários, separe por vírgula, sem espaços e sem `/` no final | Sim (pode ficar vazia na primeira publicação; veja o passo 4) |
+| `ADMIN_ACCESS_TOKEN` | um texto aleatório e longo (use um gerador de senhas). **Tem que ser exatamente o mesmo valor** que você vai pôr em `ADMIN_ACCESS_TOKEN` no site (passo 3). Protege os eventos e as respostas de feedback: sem ela, ninguém (nem a página de métricas) consegue ler esses dados | Sim, para a página de métricas funcionar |
 | `BASE_URL` | endereço da própria API, por exemplo `https://pipoca-agil-api.vercel.app` | Opcional: sem ela, a Vercel usa o endereço principal do projeto (também nas imagens das trilhas) |
 | `LOG` | `true` | Opcional: liga os registros de erro na aba **Logs** da Vercel |
 
@@ -88,7 +89,7 @@ Você não precisa instalar nada no seu computador: tudo é feito pelo navegador
 | Nome | Valor | Obrigatória? |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | endereço da API do passo 2, por exemplo `https://pipoca-agil-api.vercel.app`, **sem `/` no final** | Sim |
-| `ADMIN_ACCESS_TOKEN` | um texto aleatório e longo. É a "senha" da página de métricas: `https://<endereço-do-site>/metricas?hash=<esse texto>` | Sim, para usar a página de métricas |
+| `ADMIN_ACCESS_TOKEN` | **o mesmo texto** que você cadastrou em `ADMIN_ACCESS_TOKEN` na API (passo 2). É a "senha" da página de métricas: `https://<endereço-do-site>/metricas?hash=<esse texto>` | Sim, para usar a página de métricas |
 
 6. Clique em **Deploy**. Durante a publicação, o site já busca as trilhas na
    API e gera as páginas prontas, por isso elas abrem rápido.
@@ -118,9 +119,20 @@ site. Depois de preenchida, só os endereços da lista são aceitos.
 | --- | --- | --- |
 | Root Directory | `apps/api` | `apps/web` |
 | Framework Preset | Other | Next.js |
-| Variáveis | `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `ALLOWED_ORIGINS` (+ opcionais `BASE_URL`, `LOG`) | `NEXT_PUBLIC_API_URL`, `ADMIN_ACCESS_TOKEN` |
+| Variáveis | `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `ALLOWED_ORIGINS`, `ADMIN_ACCESS_TOKEN` (+ opcionais `BASE_URL`, `LOG`) | `NEXT_PUBLIC_API_URL`, `ADMIN_ACCESS_TOKEN` |
+
+`ADMIN_ACCESS_TOKEN` aparece nos **dois** projetos e precisa ter **o mesmo
+valor** nos dois.
 
 ## Dúvidas comuns
+
+- **A página de métricas mostra "Erro ao carregar dados de analytics".**
+  Confira se `ADMIN_ACCESS_TOKEN` existe nos **dois** projetos (API e site),
+  com exatamente o mesmo valor, e faça **Redeploy** dos dois. A API só entrega
+  os eventos e as respostas de feedback a quem envia esse token.
+- **Visitas de robôs.** Robôs (como as capturas de tela que a Vercel tira a
+  cada publicação, buscadores e navegadores automáticos) não entram nas
+  métricas: o site não envia esses eventos e a API os descarta.
 
 - **Mudei uma variável e nada aconteceu.** Faça um **Redeploy** do projeto.
   No site, `NEXT_PUBLIC_API_URL` só é lida durante a publicação.

@@ -8,7 +8,17 @@ import {
 } from "@acervo/schemas";
 import { MetricasDetails } from "./components/metricas-details";
 
-const fetchAnalyticsData = () => apiGet<AnalyticsEvent[]>("/api/analytics", { cache: "no-store" });
+// Events and feedback answers are private: the API only returns them with the
+// shared ADMIN_ACCESS_TOKEN in the "x-admin-token" header. This page is a
+// server component, so the token stays on the server (never sent to the
+// browser). Without it the API answers 401 and the page shows an error.
+const adminHeaders = (): Record<string, string> => {
+  const token = process.env.ADMIN_ACCESS_TOKEN;
+  return token ? { "x-admin-token": token } : {};
+};
+
+const fetchAnalyticsData = () =>
+  apiGet<AnalyticsEvent[]>("/api/analytics", { cache: "no-store", headers: adminHeaders() });
 
 const fetchVideosData = () => {
   const params = { page: 1, pageSize: 100 } as ListVideosQuery;
@@ -23,6 +33,7 @@ const fetchFeedbackFormData = () =>
 const fetchFeedbackResponsesData = () =>
   apiGet<FeedbackResponse[]>("/api/feedback-forms/feedback-form-global-trail/responses", {
     cache: "no-store",
+    headers: adminHeaders(),
   });
 
 export default async function MetricasPage() {

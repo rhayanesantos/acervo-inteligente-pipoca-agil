@@ -41,6 +41,15 @@ const envSchema = z.object({
   DATABASE_URL: z.string(),
 
   AUTH_SECRET: z.string(),
+
+  // Shared secret with the site (same value in both Vercel projects). The
+  // admin reads (GET /api/analytics, GET /api/feedback-forms/:formId/responses)
+  // only answer requests whose "x-admin-token" header equals it. When it is
+  // not set, those reads are refused.
+  ADMIN_ACCESS_TOKEN: z
+    .string()
+    .optional()
+    .transform((val) => val?.trim() || undefined),
 });
 
 // Load .env for local development while keeping hosted environments (Vercel)

@@ -1,3 +1,4 @@
+export * from "./bot-user-agent";
 export * from "./analytics.api.schema";
 export * from "./content.schema";
 export * from "./feedback-form.api.schema";

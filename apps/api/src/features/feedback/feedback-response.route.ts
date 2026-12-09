@@ -1,10 +1,12 @@
 import { FastifyInstance } from "fastify";
 import { NotFound } from "http-errors";
+import { z } from "zod";
 
 import {
   createFeedbackResponse,
   getFeedbackResponsesByFormId,
 } from "./feedback-response.service";
+import { ADMIN_TOKEN_HEADER, requireAdminToken } from "@/lib/admin-token";
 import {
   CreateFeedbackResponseBody,
   createFeedbackResponseBodySchema,
@@ -51,14 +53,15 @@ export default async function feedbackResponseRoute(app: FastifyInstance) {
     "/feedback-forms/:formId/responses",
     {
       schema: {
-        description:
-          "Obtém um conjunto de respostas para um formulário de feedback publicado.",
+        description: `Obtém um conjunto de respostas para um formulário de feedback publicado. Restrito: exige o header \`${ADMIN_TOKEN_HEADER}\` igual a ADMIN_ACCESS_TOKEN.`,
         tags: ["Feedback"],
         params: feedbackFormParamsSchema,
+        headers: z.object({ [ADMIN_TOKEN_HEADER]: z.string().optional() }),
         response: {
           200: resultSchema(feedbackResponseSchema.array()),
         },
       },
+      preHandler: requireAdminToken,
     },
     async (req, reply) => {
       const responses = await getFeedbackResponsesByFormId(req.params.formId);

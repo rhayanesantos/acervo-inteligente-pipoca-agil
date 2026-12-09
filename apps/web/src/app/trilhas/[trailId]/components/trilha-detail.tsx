@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Clock } from "lucide-react";
+import { ArrowLeft, Clock, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -61,6 +61,21 @@ export function TrilhaDetail({ trail, feedbackForm }: TrilhaDetailProps) {
     setIsFeedbackOpen(false);
     localStorage.setItem(`trilha-feedback-done-${trail.id}`, "true");
   };
+
+  // Close the feedback modal with the Esc key, like a click outside it.
+  const handleFeedbackCloseRef = useRef(handleFeedbackClose);
+  useEffect(() => {
+    handleFeedbackCloseRef.current = handleFeedbackClose;
+  });
+  useEffect(() => {
+    if (!isFeedbackOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") handleFeedbackCloseRef.current();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isFeedbackOpen]);
 
   const leftColumnRef = useRef<HTMLDivElement>(null);
   const [leftColumnHeight, setLeftColumnHeight] = useState<number | null>(null);
@@ -230,7 +245,22 @@ export function TrilhaDetail({ trail, feedbackForm }: TrilhaDetailProps) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/70 p-4 backdrop-blur-sm"
           onClick={handleFeedbackClose}
         >
-          <div onClick={(event) => event.stopPropagation()}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Formulário de feedback"
+            className="relative"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Fechar"
+              autoFocus
+              onClick={handleFeedbackClose}
+              className="absolute top-2 right-5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#F1F5F9]/70 transition hover:bg-white/10 hover:text-[#FBBF24] focus-visible:ring-2 focus-visible:ring-[#FBBF24] focus-visible:outline-none sm:top-3 sm:right-3"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
             {feedbackForm ? (
               <RenderAPIForm
                 feedback_form={feedbackForm}

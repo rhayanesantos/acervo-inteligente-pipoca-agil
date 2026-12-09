@@ -26,6 +26,21 @@ importe-o com `--no-experimental-require-module`, que faz o Node recusar
 npm run build:vercel && node --no-experimental-require-module --input-type=module -e "const { default: app } = await import('./dist/vercel.mjs'); await app.ready(); console.log('ok'); await app.close();"
 ```
 
+## Leitura restrita e filtro de robôs
+
+- `GET /api/analytics` e `GET /api/feedback-forms/:formId/responses` só
+  respondem com o header `x-admin-token` igual à variável `ADMIN_ACCESS_TOKEN`
+  (comparação em tempo constante). Sem o header: 401; token errado ou
+  `ADMIN_ACCESS_TOKEN` não configurada: 403. A página `/metricas` do site envia
+  esse header do servidor (o token nunca vai ao navegador), por isso o valor
+  deve ser o **mesmo** nos dois projetos. As rotas `POST` (registrar evento,
+  enviar resposta) continuam públicas.
+- `POST /api/analytics/events` descarta, com 202 e sem gravar, eventos cujo
+  `User-Agent` parece de robô (`bot`, `crawler`, `spider`, `headless`,
+  `lighthouse`, `vercel`, `screenshot`), como as capturas de tela que a Vercel
+  faz a cada publicação. O padrão fica em `apps/packages/schemas/bot-user-agent.ts`
+  e é o mesmo usado pelo site, que nem envia esses eventos.
+
 ## Scripts
 
 | Comando          | Descrição                       |
@@ -37,6 +52,7 @@ npm run build:vercel && node --no-experimental-require-module --input-type=modul
 | `npm run build:vercel` | Gera `dist/vercel.mjs`, o pacote usado pela função da Vercel |
 | `npm run vercel-build` | Build da Vercel: migrações + seed + build + `build:vercel` |
 | `npm start`      | Produção (requer build prévio)  |
+| `npm test`       | Roda os testes (`src/**/*.test.ts`) |
 | `npm run lint`   | Verifica código com ESLint      |
 | `npm run format` | Formata código com Prettier     |
 

@@ -10,7 +10,7 @@
     "start": "node dist/api/src/server.js",
     "postinstall": "prisma generate",
     "seed": "prisma db seed",
-    "test": "node --import tsx --test src/**/*.test.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "lint": "eslint . --ext .ts",
     "format": "prettier --write .",
     "migrate": "prisma migrate deploy",

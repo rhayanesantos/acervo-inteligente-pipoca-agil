@@ -10,12 +10,19 @@ npm install
 
 Configurar variáveis de ambiente (`.env`): basedo em `.env.example`
 
+Publicação (Neon + Vercel): veja [`DEPLOY.md`](../../DEPLOY.md) na raiz do repositório.
+A Vercel usa `api/index.js` (função serverless) e `vercel.json`; localmente,
+`npm run dev` continua usando `src/server.ts`.
+
 ## Scripts
 
 | Comando          | Descrição                       |
 | ---------------- | ------------------------------- |
 | `npm run dev`    | Inicia servidor em modo watch   |
 | `npm run build`  | Compila TypeScript para `dist/` |
+| `npm run migrate` | Aplica as migrações (`prisma migrate deploy`) |
+| `npm run seed`   | Carrega trilhas e formulário de feedback |
+| `npm run vercel-build` | Build da Vercel: migrações + build |
 | `npm start`      | Produção (requer build prévio)  |
 | `npm run lint`   | Verifica código com ESLint      |
 | `npm run format` | Formata código com Prettier     |

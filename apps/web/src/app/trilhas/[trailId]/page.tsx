@@ -1,12 +1,28 @@
 import { apiGet } from "@/lib/api-client";
-import type { Trail, FeedbackForm } from "@acervo/schemas";
+import type { Trail, FeedbackForm, PaginatedTrails } from "@acervo/schemas";
 import { TrilhaDetail } from "./components/trilha-detail";
 
+// Pages are generated ahead of time and refreshed at most once per hour.
+export const revalidate = 3600;
+
+const cacheOptions = { cache: "force-cache", next: { revalidate: 3600 } } as const;
+
+export async function generateStaticParams(): Promise<{ trailId: string }[]> {
+  try {
+    const trails = await apiGet<PaginatedTrails>("/api/trails", cacheOptions);
+    if (!trails.success || !trails.data) return [];
+    return trails.data.items.map((trail) => ({ trailId: trail.id }));
+  } catch {
+    // API unavailable during the build: pages are rendered on first visit instead.
+    return [];
+  }
+}
+
 const fetchedTrailData = async (trailId: string) =>
-  await apiGet<Trail>(`/api/trails/${trailId}`, {});
+  await apiGet<Trail>(`/api/trails/${trailId}`, cacheOptions);
 
 const fetchedFeedbackFormData = async () =>
-  await apiGet<FeedbackForm>("/api/feedback-forms/feedback-form-global-trail");
+  await apiGet<FeedbackForm>("/api/feedback-forms/feedback-form-global-trail", cacheOptions);
 
 export default async function TrilhaPage({ params }: { params: Promise<{ trailId: string }> }) {
   const { trailId } = await params;

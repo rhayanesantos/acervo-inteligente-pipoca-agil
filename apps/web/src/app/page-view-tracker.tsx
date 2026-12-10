@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { trackPageView } from "@/lib/analytics";
+import { applyTrackingPreferenceFromUrl, trackPageView } from "@/lib/analytics";
 
 export function PageViewTracker() {
   const pathname = usePathname();
@@ -12,6 +12,9 @@ export function PageViewTracker() {
 
   useEffect(() => {
     if (!pathname) return;
+
+    // A link ending in ?nao-contar=1 leaves this browser out of the metrics.
+    applyTrackingPreferenceFromUrl(new URLSearchParams(searchParams.toString()));
 
     const fullPath = searchParams.size > 0 ? `${pathname}?${searchParams.toString()}` : pathname;
     if (lastTrackedPath.current === fullPath) return;

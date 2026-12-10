@@ -1,4 +1,5 @@
 import { isBotUserAgent } from "@acervo/schemas";
+import { readLocalStorage, writeLocalStorage } from "./use-local-storage";
 
 type AnalyticsEventName =
   "page_view" | "click" | "scroll_depth" | "video_play" | "video_complete" | "video_paused";
@@ -48,9 +49,42 @@ export function isAutomatedBrowser(): boolean {
   return navigator.webdriver === true || isBotUserAgent(navigator.userAgent);
 }
 
+// The team's own visits must not count either. A browser is left out of the
+// metrics when this flag is "1": set by opening /metricas (unless the person
+// chose otherwise), by the button on that page, or by any link ending in
+// ?nao-contar=1 (?nao-contar=0 counts the browser again). "0" records an
+// explicit choice to be counted.
+export const TRACKING_EXCLUDED_KEY = "pipoca-agil:nao-contar";
+export const TRACKING_URL_PARAM = "nao-contar";
+
+const readTrackingPreference = () => readLocalStorage(TRACKING_EXCLUDED_KEY);
+
+export function isTrackingExcluded(): boolean {
+  if (typeof window === "undefined") return false;
+  return readTrackingPreference() === "1";
+}
+
+export function setTrackingExcluded(excluded: boolean) {
+  if (typeof window === "undefined") return;
+  writeLocalStorage(TRACKING_EXCLUDED_KEY, excluded ? "1" : "0");
+}
+
+/** Leave this browser out unless the person already chose to be counted. */
+export function excludeTrackingByDefault() {
+  if (typeof window === "undefined") return;
+  if (readTrackingPreference() === null) setTrackingExcluded(true);
+}
+
+/** Apply ?nao-contar=1 / ?nao-contar=0 from the current URL. */
+export function applyTrackingPreferenceFromUrl(searchParams: URLSearchParams) {
+  const value = searchParams.get(TRACKING_URL_PARAM);
+  if (value === "1") setTrackingExcluded(true);
+  if (value === "0") setTrackingExcluded(false);
+}
+
 export async function trackEvent(payload: AnalyticsEventPayload) {
   if (typeof window === "undefined") return;
-  if (isAutomatedBrowser()) return;
+  if (isAutomatedBrowser() || isTrackingExcluded()) return;
 
   const body = JSON.stringify({
     ...payload,

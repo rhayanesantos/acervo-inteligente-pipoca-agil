@@ -113,6 +113,39 @@ site. Depois de preenchida, só os endereços da lista são aceitos.
 
 ---
 
+## Passo 5 (opcional, recomendado): banco separado para as prévias
+
+Cada PR gera uma **prévia** (preview) da API, que roda as migrações e o seed
+no banco. Sem este passo, é o banco do site real: uma mudança com problema
+numa prévia mexeria nos dados reais. O Neon resolve isso com um **branch**,
+uma cópia do banco. No plano gratuito do Neon, cada projeto pode ter até 10
+branches, sem custo (o plano gratuito nunca cobra nada).
+
+1. No Neon, abra o projeto e clique em **Branches → Create branch**.
+   - **Name:** `preview`
+   - **Parent branch:** `main` (o banco do site real; a cópia começa com os
+     mesmos dados).
+   - Clique em **Create branch**.
+2. Clique em **Connect**, escolha o branch **`preview`** e copie os dois
+   endereços, como no passo 1: o **com pooling** (`-pooler`) e o **direto**.
+3. Na Vercel, no projeto **da API**: **Settings → Environment Variables**.
+   - Na linha de `DATABASE_URL`: **⋯ → Edit**, deixe marcado **só
+     Production** (desmarque Preview) e salve.
+   - Faça o mesmo com `DIRECT_URL`.
+   - Crie de novo `DATABASE_URL`, com o endereço **com pooling do branch
+     `preview`**, marcando **só Preview**.
+   - Crie de novo `DIRECT_URL`, com o endereço **direto do branch
+     `preview`**, marcando **só Preview**.
+4. Pronto: a próxima prévia já usa a cópia. O site real não muda e não
+   precisa de Redeploy.
+
+Observação: a prévia do **site** continua chamando a API real (a variável
+`NEXT_PUBLIC_API_URL`). Então, as visitas feitas numa prévia do site contam
+nas métricas reais, a menos que o navegador esteja marcado para não contar
+(veja "Não quero que minhas visitas contem" abaixo).
+
+---
+
 ## Resumo das configurações
 
 | | API | Site |
@@ -130,6 +163,18 @@ valor** nos dois.
   Confira se `ADMIN_ACCESS_TOKEN` existe nos **dois** projetos (API e site),
   com exatamente o mesmo valor, e faça **Redeploy** dos dois. A API só entrega
   os eventos e as respostas de feedback a quem envia esse token.
+- **Não quero que minhas visitas contem.** Abrir a página de métricas já
+  marca aquele navegador para não ser contado (no quadro "Suas visitas" dá
+  para desfazer). Para outras pessoas da equipe, ou outros aparelhos, basta
+  abrir qualquer página do site com `?nao-contar=1` no final do endereço,
+  por exemplo `https://<endereço-do-site>/trilhas?nao-contar=1`. Para voltar a
+  contar, use `?nao-contar=0`. Vale para cada navegador separadamente.
+- **Quero zerar as métricas antes dos testes com usuários.** Na página de
+  métricas, no quadro "Apagar eventos antigos", escolha o dia em que os
+  testes começam e clique em **Ver quantos seriam apagados**. A página mostra
+  quantos eventos foram gravados antes desse dia e só apaga depois que você
+  confirmar. As respostas do formulário de feedback não são apagadas. Não dá
+  para desfazer.
 - **Visitas de robôs.** Robôs (como as capturas de tela que a Vercel tira a
   cada publicação, buscadores e navegadores automáticos) não entram nas
   métricas: o site não envia esses eventos e a API os descarta.
@@ -150,6 +195,7 @@ valor** nos dois.
 - **Atualizei o conteúdo das trilhas.** As páginas de trilha se
   atualizam sozinhas em até 1 hora, e a lista em `/trilhas` em até 24 horas.
   Para ver na hora, faça **Redeploy** do site.
-- **Previews da Vercel:** cada publicação de teste (preview) da API também
-  roda as migrações e carrega as trilhas no mesmo banco. Isso é esperado,
-  porque existe um banco só.
+- **Previews da Vercel:** cada publicação de teste (preview) da API roda as
+  migrações e carrega as trilhas no banco configurado para Preview. Se você
+  não fez o [Passo 5](#passo-5-opcional-recomendado-banco-separado-para-as-prévias),
+  esse banco é o mesmo do site real.

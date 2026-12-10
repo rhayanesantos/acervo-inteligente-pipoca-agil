@@ -12,6 +12,10 @@ export type ApiGetOptions = FetchOptions & {
 
 export type ApiPostOptions = FetchOptions;
 
+export type ApiDeleteOptions = FetchOptions & {
+  headers?: Record<string, string>;
+};
+
 function buildUrl(path: string): string {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!baseUrl) {
@@ -111,4 +115,16 @@ export async function apiPost<T>(
   };
 
   return request<T>(path, init);
+}
+
+export async function apiDelete<T>(
+  path: string,
+  options: ApiDeleteOptions = {},
+): Promise<Result<T>> {
+  const { headers, ...fetchOptions } = options;
+  return request<T>(path, {
+    method: "DELETE",
+    ...(headers ? { headers } : {}),
+    ...fetchOptions,
+  });
 }

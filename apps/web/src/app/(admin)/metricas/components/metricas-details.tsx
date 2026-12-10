@@ -5,16 +5,24 @@ import { FeedbackFormCard } from "./cards";
 
 import { useFilterForm } from "./useFilterForm";
 import { FilterForm } from "./filterForm";
-import { MetricasDetailsProps } from "./types";
+import { useMemo } from "react";
 import type { Video, FeedbackForm, FeedbackResponse } from "@acervo/schemas";
+import { type CompactEvents, expandEvents } from "@/lib/compact-events";
 
-type Props = MetricasDetailsProps & {
+type Props = {
+  compactedEvents: CompactEvents;
   videos: Video[];
   feedbackForm: FeedbackForm;
   feedbackResponses: FeedbackResponse[];
 };
 
-export const MetricasDetails = ({ events, videos, feedbackForm, feedbackResponses }: Props) => {
+export const MetricasDetails = ({
+  compactedEvents,
+  videos,
+  feedbackForm,
+  feedbackResponses,
+}: Props) => {
+  const events = useMemo(() => expandEvents(compactedEvents), [compactedEvents]);
   const useFilterFormResult = useFilterForm({ events });
   const {
     form,

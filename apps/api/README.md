@@ -35,6 +35,13 @@ npm run build:vercel && node --no-experimental-require-module --input-type=modul
   esse header do servidor (o token nunca vai ao navegador), por isso o valor
   deve ser o **mesmo** nos dois projetos. As rotas `POST` (registrar evento,
   enviar resposta) continuam públicas.
+- `GET /api/analytics` devolve os eventos em páginas (`limit`, até 5000, e
+  `cursor` = `nextCursor` da página anterior), para nenhuma resposta passar
+  do limite de 4,5 MB da Vercel. Também restritas pelo mesmo token:
+  `GET /api/analytics/count?before=<data>` (conta) e
+  `DELETE /api/analytics?before=<data>` (apaga) os eventos gravados antes de
+  uma data, usados pela página de métricas para limpar visitas de robôs e
+  testes da equipe.
 - `POST /api/analytics/events` descarta, com 202 e sem gravar, eventos cujo
   `User-Agent` parece de robô (`bot`, `crawler`, `spider`, `headless`,
   `lighthouse`, `vercel`, `screenshot`), como as capturas de tela que a Vercel

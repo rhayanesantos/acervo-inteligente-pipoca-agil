@@ -42,6 +42,9 @@ export const CTAFooter = () => {
           </div>
           <div className="flex justify-center gap-3 py-5 text-center text-xs sm:text-sm">
             <p>© Pipoca Ágil 2026 - Todos os direitos reservados.</p>
+            <Link href="/privacidade" className="underline hover:text-[#FBBF24]">
+              Privacidade
+            </Link>
           </div>
         </article>
       </div>

@@ -84,16 +84,30 @@ test.after(async () => {
 
 // --- Leitura protegida por x-admin-token -----------------------------------
 
-for (const url of ["/api/analytics", FEEDBACK_RESPONSES_URL]) {
-  test(`GET ${url} sem token responde 401`, async () => {
-    stub(prisma.analyticsEvent, "findMany", async () => {
-      throw new Error("não deveria ler o banco");
+const forbidDatabase = () => {
+  for (const method of ["findMany", "count", "deleteMany"] as const) {
+    stub(prisma.analyticsEvent, method, async () => {
+      throw new Error("não deveria acessar o banco");
     });
-    stub(prisma.feedbackResponse, "findMany", async () => {
-      throw new Error("não deveria ler o banco");
-    });
+  }
+  stub(prisma.feedbackResponse, "findMany", async () => {
+    throw new Error("não deveria acessar o banco");
+  });
+};
 
-    const response = await app.inject({ method: "GET", url });
+const BEFORE = "2026-12-10T00:00:00.000Z";
+const protectedRoutes = [
+  { method: "GET", url: "/api/analytics" },
+  { method: "GET", url: FEEDBACK_RESPONSES_URL },
+  { method: "GET", url: `/api/analytics/count?before=${BEFORE}` },
+  { method: "DELETE", url: `/api/analytics?before=${BEFORE}` },
+] as const;
+
+for (const { method, url } of protectedRoutes) {
+  test(`${method} ${url} sem token responde 401`, async () => {
+    forbidDatabase();
+
+    const response = await app.inject({ method, url });
 
     assert.equal(response.statusCode, 401);
     const body = response.json();
@@ -102,16 +116,11 @@ for (const url of ["/api/analytics", FEEDBACK_RESPONSES_URL]) {
     assert.deepEqual(body.error.errors, [body.message]);
   });
 
-  test(`GET ${url} com token errado responde 403`, async () => {
-    stub(prisma.analyticsEvent, "findMany", async () => {
-      throw new Error("não deveria ler o banco");
-    });
-    stub(prisma.feedbackResponse, "findMany", async () => {
-      throw new Error("não deveria ler o banco");
-    });
+  test(`${method} ${url} com token errado responde 403`, async () => {
+    forbidDatabase();
 
     const response = await app.inject({
-      method: "GET",
+      method,
       url,
       headers: { "x-admin-token": "token-errado" },
     });
@@ -135,8 +144,96 @@ test("GET /api/analytics com token correto devolve os eventos", async () => {
   assert.equal(response.statusCode, 200);
   const body = response.json();
   assert.equal(body.success, true);
-  assert.equal(body.data.length, 1);
-  assert.equal(body.data[0].id, defaultEvent.id);
+  assert.equal(body.data.items.length, 1);
+  assert.equal(body.data.items[0].id, defaultEvent.id);
+  assert.equal(body.data.nextCursor, null);
+});
+
+test("GET /api/analytics pagina: devolve nextCursor e continua do cursor", async () => {
+  const calls: any[] = [];
+  stub(prisma.analyticsEvent, "findMany", async (args: any) => {
+    calls.push(args);
+    return args.where
+      ? [{ ...defaultEvent, id: "event-3" }]
+      : [defaultEvent, { ...defaultEvent, id: "event-2" }];
+  });
+
+  const first = await app.inject({
+    method: "GET",
+    url: "/api/analytics?limit=2",
+    headers: { "x-admin-token": ADMIN_TOKEN },
+  });
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.json().data.items.length, 2);
+  assert.equal(first.json().data.nextCursor, "event-2");
+  assert.deepEqual(calls[0].orderBy, { id: "asc" });
+  assert.equal(calls[0].take, 2);
+
+  const second = await app.inject({
+    method: "GET",
+    url: "/api/analytics?limit=2&cursor=event-2",
+    headers: { "x-admin-token": ADMIN_TOKEN },
+  });
+  assert.equal(second.statusCode, 200);
+  assert.deepEqual(calls[1].where, { id: { gt: "event-2" } });
+  assert.equal(second.json().data.items[0].id, "event-3");
+  assert.equal(second.json().data.nextCursor, null);
+});
+
+test("GET /api/analytics recusa limit acima do máximo", async () => {
+  forbidDatabase();
+  const response = await app.inject({
+    method: "GET",
+    url: "/api/analytics?limit=999999",
+    headers: { "x-admin-token": ADMIN_TOKEN },
+  });
+  assert.equal(response.statusCode, 400);
+});
+
+test("GET /api/analytics/count conta os eventos antes da data", async () => {
+  let where: any;
+  stub(prisma.analyticsEvent, "count", async (args: any) => {
+    where = args.where;
+    return 42;
+  });
+
+  const response = await app.inject({
+    method: "GET",
+    url: `/api/analytics/count?before=${BEFORE}`,
+    headers: { "x-admin-token": ADMIN_TOKEN },
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().data.count, 42);
+  assert.equal(where.createdAt.lt.toISOString(), BEFORE);
+});
+
+test("DELETE /api/analytics apaga só os eventos antes da data", async () => {
+  let where: any;
+  stub(prisma.analyticsEvent, "deleteMany", async (args: any) => {
+    where = args.where;
+    return { count: 7 };
+  });
+
+  const response = await app.inject({
+    method: "DELETE",
+    url: `/api/analytics?before=${BEFORE}`,
+    headers: { "x-admin-token": ADMIN_TOKEN },
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().data.count, 7);
+  assert.equal(where.createdAt.lt.toISOString(), BEFORE);
+});
+
+test("DELETE /api/analytics sem data não apaga nada (400)", async () => {
+  forbidDatabase();
+  const response = await app.inject({
+    method: "DELETE",
+    url: "/api/analytics",
+    headers: { "x-admin-token": ADMIN_TOKEN },
+  });
+  assert.equal(response.statusCode, 400);
 });
 
 test("GET /api/feedback-forms/:formId/responses com token correto devolve as respostas", async () => {

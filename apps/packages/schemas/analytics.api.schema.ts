@@ -35,3 +35,36 @@ export const analyticsEventSchema = z.object({
   updatedAt: z.coerce.date(),
 });
 export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>;
+
+// GET /api/analytics returns the events in pages (oldest first), so the
+// response stays small however many events there are. Pass the previous
+// page's nextCursor to get the next one; nextCursor is null on the last page.
+export const ANALYTICS_PAGE_MAX_LIMIT = 5000;
+export const listAnalyticsEventsQuerySchema = z.object({
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(ANALYTICS_PAGE_MAX_LIMIT)
+    .default(2000),
+});
+export type ListAnalyticsEventsQuery = z.infer<
+  typeof listAnalyticsEventsQuerySchema
+>;
+
+export const analyticsEventsPageSchema = z.object({
+  items: analyticsEventSchema.array(),
+  nextCursor: z.string().nullable(),
+});
+export type AnalyticsEventsPage = z.infer<typeof analyticsEventsPageSchema>;
+
+// Count / delete the events recorded before a date (e.g. robot visits and
+// the team's own tests before the user tests start).
+export const analyticsBeforeQuerySchema = z.object({
+  before: z.coerce.date(),
+});
+export type AnalyticsBeforeQuery = z.infer<typeof analyticsBeforeQuerySchema>;
+
+export const analyticsCountSchema = z.object({ count: z.number().int() });
+export type AnalyticsCount = z.infer<typeof analyticsCountSchema>;

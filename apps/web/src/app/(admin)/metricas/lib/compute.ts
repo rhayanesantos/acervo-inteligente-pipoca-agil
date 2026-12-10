@@ -1,4 +1,5 @@
 import type { AnalyticsEvent, FeedbackForm, FeedbackResponse, Trail } from "@acervo/schemas";
+import { formatTrailName } from "./trail-name";
 
 /**
  * Cálculos da página /metricas. Tudo aqui são funções puras (sem React, sem
@@ -188,8 +189,10 @@ export function buildCatalog(trails: Trail[]): Catalog {
     items: new Map(),
   };
   for (const trail of trails) {
-    catalog.trails.push({ id: trail.id, title: trail.title });
-    catalog.trailTitle.set(trail.id, trail.title);
+    // Nome legível ("TRILHA PRODUCT OWNER" → "Product Owner") em toda a página.
+    const title = formatTrailName(trail.title);
+    catalog.trails.push({ id: trail.id, title });
+    catalog.trailTitle.set(trail.id, title);
     for (const item of trail.items ?? []) {
       const video = item.content;
       if (!video) continue;

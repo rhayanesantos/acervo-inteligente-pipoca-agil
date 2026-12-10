@@ -1,15 +1,14 @@
 import { apiGet } from "@/lib/api-client";
-import {
+import type {
   AnalyticsEvent,
   AnalyticsEventsPage,
   FeedbackForm,
   FeedbackResponse,
-  ListVideosQuery,
-  PaginatedVideos,
+  PaginatedTrails,
 } from "@acervo/schemas";
 import type { Result } from "@acervo/schemas";
 import { compactEvents } from "@/lib/compact-events";
-import { MetricasDetails } from "./components/metricas-details";
+import { type LoadProblems, MetricasDashboard } from "./components/metricas-dashboard";
 import { AdminTools } from "./components/admin-tools";
 
 // Events and feedback answers are private: the API only returns them with the
@@ -55,12 +54,9 @@ const fetchAnalyticsData = async (): Promise<Result<AnalyticsEvent[]>> => {
   return { success: true, data: events, code: 200 };
 };
 
-const fetchVideosData = () => {
-  const params = { page: 1, pageSize: 100 } as ListVideosQuery;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const queryString = new URLSearchParams(params as any).toString();
-  return apiGet<PaginatedVideos>(`/api/videos?${queryString}`, { cache: "no-store" });
-};
+// Trilhas com os vídeos: dão os nomes que aparecem na página.
+const fetchTrailsData = () =>
+  apiGet<PaginatedTrails>("/api/trails?page=1&pageSize=100", { cache: "no-store" });
 
 const fetchFeedbackFormData = () =>
   apiGet<FeedbackForm>("/api/feedback-forms/feedback-form-global-trail", { cache: "no-store" });
@@ -71,6 +67,16 @@ const fetchFeedbackResponsesData = () =>
     headers: adminHeaders(),
   });
 
+// Mensagens em português simples quando algo não carrega (o detalhe técnico
+// vai para o log do servidor).
+const isAccessProblem = (code: number | undefined) => code === 401 || code === 403;
+const ACCESS_PROBLEM =
+  "O site não conseguiu se identificar para a API. Confira se ADMIN_ACCESS_TOKEN tem o mesmo valor no site e na API (veja o DEPLOY.md).";
+
+// "Hoje" e os outros períodos contam a partir da hora em que a página foi
+// montada no servidor, para o navegador mostrar exatamente os mesmos números.
+const pageTime = () => Date.now();
+
 type MetricasPageProps = { searchParams: Promise<{ hash?: string | string[] }> };
 
 export default async function MetricasPage({ searchParams }: MetricasPageProps) {
@@ -79,100 +85,71 @@ export default async function MetricasPage({ searchParams }: MetricasPageProps) 
   const { hash } = await searchParams;
   const adminHash = Array.isArray(hash) ? (hash[0] ?? "") : (hash ?? "");
 
-  const [analyticsData, videosData, feedbackFormData, feedbackResponsesData] = await Promise.all([
+  const [analyticsData, trailsData, feedbackFormData, feedbackResponsesData] = await Promise.all([
     fetchAnalyticsData(),
-    fetchVideosData(),
+    fetchTrailsData(),
     fetchFeedbackFormData(),
     fetchFeedbackResponsesData(),
   ]);
 
+  const now = pageTime();
+  const problems: LoadProblems = {};
   if (!analyticsData.success || !analyticsData.data) {
     console.error("Analytics data fetch failed:", analyticsData);
+    problems.events = isAccessProblem(analyticsData.code)
+      ? ACCESS_PROBLEM
+      : "Não foi possível carregar as visitas agora. Recarregue a página daqui a alguns minutos.";
   }
-  if (!videosData.success || !videosData.data) {
-    console.error("Videos data fetch failed:", videosData);
-  }
-  if (!feedbackFormData.success || !feedbackFormData.data) {
-    console.error("FeedbackForm data fetch failed:", feedbackFormData);
+  if (!trailsData.success || !trailsData.data) {
+    console.error("Trails data fetch failed:", trailsData);
+    problems.trails =
+      "Não foi possível carregar os nomes das trilhas e dos vídeos agora; alguns aparecem como códigos.";
   }
   if (!feedbackResponsesData.success || !feedbackResponsesData.data) {
     console.error("FeedbackResponses data fetch failed:", feedbackResponsesData);
+    problems.feedback = isAccessProblem(feedbackResponsesData.code)
+      ? ACCESS_PROBLEM
+      : "Não foi possível carregar as avaliações agora. Recarregue a página daqui a alguns minutos.";
   }
-
-  if (!analyticsData.success || !analyticsData.data) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Métricas</h1>
-          <p className="text-muted-foreground mt-2">Análise de eventos de analytics</p>
-        </div>
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <p className="text-red-800">Erro ao carregar dados de analytics</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!videosData.success || !videosData.data) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Métricas</h1>
-          <p className="text-muted-foreground mt-2">Análise de eventos de analytics</p>
-        </div>
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <p className="text-red-800">Erro ao carregar dados de vídeos</p>
-        </div>
-      </div>
-    );
-  }
-
   if (!feedbackFormData.success || !feedbackFormData.data) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Métricas</h1>
-          <p className="text-muted-foreground mt-2">Análise de eventos de analytics</p>
-        </div>
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <p className="text-red-800">Erro ao carregar dados de FeedbackForm</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!feedbackResponsesData.success || !feedbackResponsesData.data) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Métricas</h1>
-          <p className="text-muted-foreground mt-2">Análise de eventos de analytics</p>
-        </div>
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <p className="text-red-800">Erro ao carregar dados de FeedbackResponses</p>
-        </div>
-      </div>
-    );
+    // Sem o formulário, as notas ainda aparecem; só faltam os textos das perguntas.
+    console.error("FeedbackForm data fetch failed:", feedbackFormData);
   }
 
   return (
-    <div className="flex flex-col gap-8 p-2 md:p-4">
-      {/* Header */}
-      <div className="flex flex-col gap-2">
-        <h1 className="text-center text-3xl font-bold">Métricas</h1>
-        <p className="text-muted-foreground text-center">
-          Visualize padrões de engajamento dos usuários, análise de cliques e acesso às páginas.
-        </p>
-      </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-6 md:py-10">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-3xl font-bold">Métricas</h1>
+        <p className="text-muted-foreground">Como as pessoas estão usando a Pipoca Ágil.</p>
+      </header>
 
-      <AdminTools hash={adminHash} />
-
-      <MetricasDetails
-        compactedEvents={compactEvents(analyticsData.data)}
-        videos={videosData.data.items}
-        feedbackForm={feedbackFormData.data}
-        feedbackResponses={feedbackResponsesData.data}
+      <MetricasDashboard
+        compactedEvents={
+          analyticsData.success && analyticsData.data ? compactEvents(analyticsData.data) : null
+        }
+        trails={trailsData.success ? (trailsData.data?.items ?? []) : []}
+        feedbackForm={feedbackFormData.success ? (feedbackFormData.data ?? null) : null}
+        feedbackResponses={
+          feedbackResponsesData.success ? (feedbackResponsesData.data ?? null) : null
+        }
+        now={now}
+        problems={problems}
       />
-    </div>
+
+      <details className="group bg-card ring-foreground/10 rounded-xl ring-1">
+        <summary className="cursor-pointer list-none px-5 py-4 font-semibold md:px-6 [&::-webkit-details-marker]:hidden">
+          <span className="text-muted-foreground mr-2 inline-block transition-transform group-open:rotate-90">
+            ›
+          </span>
+          Ajustes
+          <span className="text-muted-foreground ml-2 text-sm font-normal">
+            (apagar eventos antigos, não contar suas visitas)
+          </span>
+        </summary>
+        <div className="px-5 pb-5 md:px-6">
+          <AdminTools hash={adminHash} />
+        </div>
+      </details>
+    </main>
   );
 }

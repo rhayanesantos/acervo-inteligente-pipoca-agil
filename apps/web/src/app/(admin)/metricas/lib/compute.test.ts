@@ -77,7 +77,7 @@ const date = new Date("2026-01-01T00:00:00Z");
 const trails: Trail[] = [
   {
     id: "product-owner",
-    title: "Product Owner",
+    title: "TRILHA PRODUCT OWNER",
     isPublished: true,
     isActive: true,
     createdAt: date,
@@ -107,7 +107,7 @@ const trails: Trail[] = [
   },
   {
     id: "agilidade-geral",
-    title: "Agilidade Geral",
+    title: "TRILHA AGILIDADE GERAL",
     isPublished: true,
     isActive: true,
     createdAt: date,

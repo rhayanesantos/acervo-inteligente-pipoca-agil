@@ -7,6 +7,7 @@ type FetchOptions = {
 
 export type ApiGetOptions = FetchOptions & {
   retry?: number;
+  headers?: Record<string, string>;
 };
 
 export type ApiPostOptions = FetchOptions;
@@ -59,9 +60,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<Result<T>> 
 }
 
 export async function apiGet<T>(path: string, options: ApiGetOptions = {}): Promise<Result<T>> {
-  const { retry = 0, ...fetchOptions } = options;
+  const { retry = 0, headers, ...fetchOptions } = options;
   const init: RequestInit = {
     method: "GET",
+    ...(headers ? { headers } : {}),
     ...fetchOptions,
   };
 

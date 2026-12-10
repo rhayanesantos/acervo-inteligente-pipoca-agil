@@ -1,3 +1,5 @@
+import { isBotUserAgent } from "@acervo/schemas";
+
 type AnalyticsEventName =
   "page_view" | "click" | "scroll_depth" | "video_play" | "video_complete" | "video_paused";
 
@@ -38,8 +40,17 @@ function getAnalyticsUrl() {
   return "/api/analytics/events";
 }
 
+// Robots (Vercel's screenshot of each deployment, crawlers, Lighthouse,
+// automated/headless browsers) must not count in the metrics. The API drops
+// them too, by User-Agent.
+export function isAutomatedBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return navigator.webdriver === true || isBotUserAgent(navigator.userAgent);
+}
+
 export async function trackEvent(payload: AnalyticsEventPayload) {
   if (typeof window === "undefined") return;
+  if (isAutomatedBrowser()) return;
 
   const body = JSON.stringify({
     ...payload,

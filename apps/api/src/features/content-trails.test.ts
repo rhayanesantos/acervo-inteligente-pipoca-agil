@@ -156,7 +156,10 @@ test("GET /api/trails expõe apenas trilhas publicadas publicamente", async () =
   assert.equal(body.data.items[0].id, defaultTrail.id);
 });
 
-test("POST /api/trails/:trailId/items bloqueia usuário sem papel ADMIN", async () => {
+// Funcionalidade desativada: a rota/função está comentada em
+// trail/trail.route.ts e trail/trail.service.ts. Reativar este teste junto
+// com ela.
+test.skip("POST /api/trails/:trailId/items bloqueia usuário sem papel ADMIN", async () => {
   stub(
     auth.api,
     "getSession",
@@ -178,7 +181,10 @@ test("POST /api/trails/:trailId/items bloqueia usuário sem papel ADMIN", async 
   assert.equal(response.statusCode, 403);
 });
 
-test("markTrailItemViewed registra visualização e conclui trilha quando todos os required foram vistos", async () => {
+// Funcionalidade desativada: a rota/função está comentada em
+// trail/trail.route.ts e trail/trail.service.ts. Reativar este teste junto
+// com ela.
+test.skip("markTrailItemViewed registra visualização e conclui trilha quando todos os required foram vistos", async () => {
   stub(prisma.trail, "findFirst", async () => defaultTrail);
   stub(prisma.trailItem, "findFirst", async () => ({
     id: "item-1",
@@ -258,7 +264,10 @@ test("markTrailItemViewed registra visualização e conclui trilha quando todos 
   assert.deepEqual(result.viewedItemIds, ["item-1"]);
 });
 
-test("getTrailProgress ignora itens opcionais pendentes ao concluir a trilha", async () => {
+// Funcionalidade desativada: a rota/função está comentada em
+// trail/trail.route.ts e trail/trail.service.ts. Reativar este teste junto
+// com ela.
+test.skip("getTrailProgress ignora itens opcionais pendentes ao concluir a trilha", async () => {
   stub(prisma.trail, "findFirst", async () => defaultTrail);
   stub(prisma.trailItem, "findMany", async () => [
     {

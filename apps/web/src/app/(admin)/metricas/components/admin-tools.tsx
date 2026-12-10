@@ -94,7 +94,7 @@ function CleanupCard({ hash }: Props) {
       }
       setState({
         step: "done",
-        message: `${plural(result.count, "evento apagado", "eventos apagados")}. Os gráficos abaixo já foram atualizados.`,
+        message: `${plural(result.count, "evento apagado", "eventos apagados")}. Os números da página já foram atualizados.`,
       });
       router.refresh();
     });

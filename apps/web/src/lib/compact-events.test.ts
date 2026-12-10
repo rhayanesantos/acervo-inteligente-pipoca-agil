@@ -69,6 +69,17 @@ describe("compactEvents / expandEvents", () => {
     });
   });
 
+  it("aguenta muitos eventos (200 mil)", () => {
+    const many = Array.from({ length: 200_000 }, (_, i) => ({
+      ...events[0]!,
+      createdAt: at(200_000 - i),
+      updatedAt: at(0),
+    }));
+    const compacted = compactEvents(many);
+    expect(compacted.baseTime).toBe(at(1).getTime());
+    expect(expandEvents(compacted)).toHaveLength(200_000);
+  });
+
   it("aceita lista vazia", () => {
     expect(expandEvents(compactEvents([]))).toEqual([]);
   });

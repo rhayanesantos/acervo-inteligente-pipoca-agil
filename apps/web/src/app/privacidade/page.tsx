@@ -64,7 +64,9 @@ export default function PrivacidadePage() {
             <p>
               O site e os dados ficam em serviços de nuvem usados pelo projeto: a Vercel
               (hospedagem) e o Neon (banco de dados). Os servidores desses serviços podem ficar fora
-              do Brasil. Só a equipe do projeto tem acesso aos dados.
+              do Brasil. Só a equipe do projeto tem acesso aos dados. Como em qualquer site, esses
+              serviços recebem o endereço IP de quem acessa para entregar as páginas; nós não
+              guardamos esse endereço junto com os dados acima.
             </p>
           </section>
 

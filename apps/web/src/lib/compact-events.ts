@@ -42,7 +42,9 @@ export function compactEvents(events: AnalyticsEvent[]): CompactEvents {
   };
 
   const times = events.map((event) => new Date(event.createdAt).getTime());
-  const baseTime = times.length > 0 ? Math.min(...times) : 0;
+  // A loop, not Math.min(...times): spreading a very long list overflows the stack.
+  let baseTime = times.length > 0 ? Infinity : 0;
+  for (const time of times) if (time < baseTime) baseTime = time;
 
   const rows = events.map((event, i) => {
     const createdAt = times[i] ?? baseTime;

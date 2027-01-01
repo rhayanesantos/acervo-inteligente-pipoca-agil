@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api-client";
 import type { Trail, FeedbackForm, PaginatedTrails } from "@acervo/schemas";
 import { TrilhaDetail } from "./components/trilha-detail";
@@ -33,11 +34,10 @@ export default async function TrilhaPage({ params }: { params: Promise<{ trailId
   ]);
 
   if (!trailData.success || !trailData.data) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#1E1E1E] font-sans">
-        <p className="text-base text-[#F1F5F9]">Não foi possível carregar a trilha.</p>
-      </main>
-    );
+    if (trailData.code === 404) notFound();
+    // Falha da API: a página não é gerada, para a falha não ficar guardada no
+    // cache. Continua valendo a última versão boa, e a próxima visita tenta de novo.
+    throw new Error(`Falha ao carregar a trilha ${trailId}: ${trailData.message}`);
   }
 
   return <TrilhaDetail trail={trailData.data} feedbackForm={feedbackFormData.data} />;
